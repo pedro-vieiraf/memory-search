@@ -1,6 +1,6 @@
 """Guarda os vetores no PostgreSQL (pgvector), para calcular só o que mudou.
 
-Uso: .venv/bin/python store.py          atualiza o banco com as notas atuais
+Uso: .venv/bin/python store.py          atualiza o banco com as notas e conversas atuais
      .venv/bin/python store.py --test   (não toca nos dados guardados)
 """
 import hashlib
@@ -10,6 +10,7 @@ from pathlib import Path
 import psycopg
 
 from chunk import load_chunks
+from conversations import load_conversations
 from semantic import embed
 
 SCHEMA = """
@@ -41,26 +42,36 @@ def to_sql(vector):
     return "[" + ",".join(map(str, vector)) + "]"
 
 
-def sync(db, chunks, embed=embed):
-    """Deixa a tabela igual às notas. Devolve (novos, removidos)."""
+def add(db, chunks, embed=embed):
+    """Guarda os chunks que ainda não estão na tabela. Devolve quantos."""
     current = {fingerprint(c): c for c in chunks}
     stored = {row[0] for row in db.execute("SELECT hash FROM chunks")}
     new = [h for h in current if h not in stored]
-    old = list(stored - current.keys())
     if new:
         vectors = embed(tuple(f"{current[h]['where']}\n{current[h]['text']}" for h in new))
         with db.cursor() as cursor:
             cursor.executemany("INSERT INTO chunks VALUES (%s, %s, %s, %s::vector) ON CONFLICT DO NOTHING",
                                [(h, current[h]["where"], current[h]["text"], to_sql(v)) for h, v in zip(new, vectors)])
-    if old:
-        db.execute("DELETE FROM chunks WHERE hash = ANY(%s)", (old,))
-    return len(new), len(old)
+    return len(new)
 
 
-def query(db, vector, top):
-    """<=> é a distância do cosseno: 0 = igual. Semelhança = 1 - distância."""
+def sync(db, chunks, embed=embed):
+    """Deixa a tabela igual aos chunks: guarda os novos e apaga os que sumiram. Devolve (novos, removidos)."""
+    new = add(db, chunks, embed)
+    old = db.execute("DELETE FROM chunks WHERE hash <> ALL(%s)", ([fingerprint(c) for c in chunks],)).rowcount
+    return new, old
+
+
+def update(chunks):
+    with connect() as db:
+        db.execute(SCHEMA)
+        return sync(db, chunks)
+
+
+def query(db, vector, chunks, top):
+    """Procura só entre os chunks dados. <=> é a distância do cosseno: 0 = igual. Semelhança = 1 - distância."""
     rows = db.execute("SELECT 1 - (embedding <=> %(v)s::vector), place, content FROM chunks "
-                      "ORDER BY embedding <=> %(v)s::vector LIMIT %(top)s", {"v": to_sql(vector), "top": top})
+                      "WHERE hash = ANY(%(hashes)s) ORDER BY embedding <=> %(v)s::vector LIMIT %(top)s", {"v": to_sql(vector), "top": top, "hashes": [fingerprint(c) for c in chunks]})
     return [(score, {"where": place, "text": content}, {}) for score, place, content in rows]
 
 
@@ -68,8 +79,8 @@ def search(question, chunks, top=3):
     """Mesma busca do semantic.py, com os vetores vindos do banco."""
     with connect() as db:
         db.execute(SCHEMA)
-        sync(db, chunks)
-        return query(db, embed((question,))[0], top)
+        add(db, chunks)
+        return query(db, embed((question,))[0], chunks, top)
 
 
 def test():
@@ -87,8 +98,9 @@ def test():
         assert sync(db, [cat, dog], fake) == (2, 0)
         assert sync(db, [cat, dog], fake) == (0, 0) and calls == [2]  # nada mudou, nada recalculado
         assert sync(db, [cat, new], fake) == (1, 1) and calls == [2, 1]
-        result = query(db, fake(["gato"])[0], 1)
+        result = query(db, fake(["gato"])[0], [cat, new], 1)
         assert result[0][1] == cat and abs(result[0][0] - 1) < 1e-6
+        assert query(db, fake(["gato"])[0], [new], 5)[0][1] == new  # só procura entre os chunks dados
         db.rollback()
     print("ok")
 
@@ -97,8 +109,5 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
         test()
     else:
-        with connect() as db:
-            db.execute(SCHEMA)
-            added, removed = sync(db, load_chunks())
-            total = db.execute("SELECT count(*) FROM chunks").fetchone()[0]
-        print(f"{added} novos, {removed} removidos, {total} no banco")
+        added, removed = update(load_chunks() + load_conversations())
+        print(f"{added} novos, {removed} removidos")

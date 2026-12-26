@@ -3,5 +3,5 @@
 models/
 __pycache__/
 .idea/
-my-questions.json
+my-*.json
 .env

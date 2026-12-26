@@ -2,6 +2,7 @@
 
 Uso: python3 evaluate.py          mede a busca por palavra nas notas de exemplo
      python3 evaluate.py --mine   usa as minhas notas e o my-questions.json (fora do Git)
+     python3 evaluate.py --conversations   usa as conversas e o my-conversation-questions.json (fora do Git)
 Acerto = um pedaço que contém um dos trechos esperados aparece entre os primeiros.
 """
 import json
@@ -9,6 +10,7 @@ import sys
 from pathlib import Path
 
 from chunk import load_chunks
+from conversations import load_conversations
 from search import search
 
 HERE = Path(__file__).parent
@@ -16,6 +18,8 @@ HERE = Path(__file__).parent
 
 def load_cases():
     """Devolve (pedaços, {tipo: [(pergunta, trechos que identificam a resposta)]})."""
+    if "--conversations" in sys.argv:
+        return load_conversations(), json.loads((HERE / "my-conversation-questions.json").read_text(encoding="utf-8"))
     if "--mine" in sys.argv:
         return load_chunks(), json.loads((HERE / "my-questions.json").read_text(encoding="utf-8"))
     return load_chunks([HERE / "examples"]), json.loads((HERE / "examples/questions.json").read_text(encoding="utf-8"))

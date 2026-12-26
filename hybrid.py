@@ -1,7 +1,7 @@
 """Busca híbrida: junta a busca por palavra e a por significado.
 
 Uso: .venv/bin/python hybrid.py "sua pergunta"
-     .venv/bin/python hybrid.py --compare   nas notas de exemplo (--compare --mine: nas minhas)
+     .venv/bin/python hybrid.py --compare   nas notas de exemplo (--mine: nas minhas; --conversations: nas conversas)
      .venv/bin/python hybrid.py --test
 """
 import sys
@@ -47,11 +47,11 @@ if __name__ == "__main__":
         test()
     elif sys.argv[1:2] == ["--compare"]:
         import evaluate
-        finds = [("PALAVRA", by_word.search), ("SIGNIFICADO", by_meaning.search), ("HÍBRIDA", search)]
-        if "--mine" in sys.argv:
+        meaning = by_meaning.search
+        if len(sys.argv) > 2:  # dados reais: vetores guardados no banco
             import store
-            finds.append(("HÍBRIDA COM BANCO", partial(search, meaning=store.search)))
-        for name, find in finds:
+            meaning = store.search
+        for name, find in (("PALAVRA", by_word.search), ("SIGNIFICADO", meaning), ("HÍBRIDA", partial(search, meaning=meaning))):
             print(f"=== {name}")
             evaluate.evaluate(find)
     elif len(sys.argv) < 2:

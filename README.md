@@ -5,6 +5,7 @@ RAG pequeno sobre as minhas notas em Markdown (`~/Documents/diary` e `~/Document
 | Arquivo | Etapa |
 |---|---|
 | `chunk.py` | Divide as notas em pedaços, um por título |
+| `conversations.py` | Transforma os históricos do Claude Code em chunks e esconde senhas, tokens, e-mails, CPF e telefone |
 | `search.py` | Busca por palavra (BM25) |
 | `semantic.py` | Busca por significado (embeddings locais) |
 | `hybrid.py` | Junta as duas pela posição (RRF) |
@@ -37,7 +38,9 @@ O modelo de embeddings (cerca de 220 MB) é baixado no primeiro uso.
 
 Para usar as suas notas, mude `FOLDERS` em `chunk.py`.
 
-A busca roda no PC. O `ask.py` envia os 5 pedaços achados à Anthropic.
+A busca roda no PC. O `ask.py` envia à Anthropic os 5 pedaços achados nas notas e os 5 das conversas.
+
+As conversas (`~/.claude/projects`) são buscadas à parte: juntas com as notas, elas são tantas que empurram o diário para baixo. O filtro de dados sensíveis só reconhece formatos conhecidos; uma senha solta no meio de uma frase passa.
 
 ## Resultado
 
