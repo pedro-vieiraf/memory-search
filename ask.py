@@ -8,6 +8,7 @@ import sys
 
 from chunk import load_chunks
 from hybrid import search
+import store
 
 TOP = 5
 RULES = """Responda à pergunta usando somente as notas fornecidas.
@@ -38,7 +39,7 @@ if __name__ == "__main__":
     question = " ".join(args[only_prompt:])
     if not question:
         sys.exit(__doc__)
-    found = [chunk for _, chunk, _ in search(question, load_chunks(), TOP)]
+    found = [chunk for _, chunk, _ in search(question, load_chunks(), TOP, meaning=store.search)]
     prompt = build_prompt(question, found)
     if only_prompt:
         print(prompt)

@@ -4,3 +4,4 @@ models/
 __pycache__/
 .idea/
 my-questions.json
+.env

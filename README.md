@@ -8,17 +8,22 @@ RAG pequeno sobre as minhas notas em Markdown (`~/Documents/diary` e `~/Document
 | `search.py` | Busca por palavra (BM25) |
 | `semantic.py` | Busca por significado (embeddings locais) |
 | `hybrid.py` | Junta as duas pela posição (RRF) |
+| `store.py` | Guarda os vetores no PostgreSQL com pgvector e calcula só o que mudou |
 | `ask.py` | Responde com o Claude, usando só os pedaços achados |
 | `evaluate.py` | Mede a busca com perguntas de resposta conhecida |
 | `examples/` | Notas inventadas e as perguntas usadas na medição |
 
 ## Instalar
 
-Requer Python 3.13 (o `fastembed` ainda não instala no 3.15) e, para o `ask.py`, o Claude Code.
+Requer Python 3.13 (o `fastembed` ainda não instala no 3.15) e, para o `ask.py`, Docker e o Claude Code.
 
 ```bash
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+
+# banco dos vetores, só neste computador
+echo "MEMORY_DB_PASSWORD=$(openssl rand -hex 16)" > .env
+docker compose up -d --wait
 ```
 
 O modelo de embeddings (cerca de 220 MB) é baixado no primeiro uso.

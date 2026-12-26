@@ -5,6 +5,7 @@ Uso: .venv/bin/python hybrid.py "sua pergunta"
      .venv/bin/python hybrid.py --test
 """
 import sys
+from functools import partial
 
 import search as by_word
 import semantic as by_meaning
@@ -26,10 +27,10 @@ def merge(rankings, top):
     return [(scores[key], chunks[key], places[key]) for key in best]
 
 
-def search(question, chunks, top=3):
+def search(question, chunks, top=3, meaning=by_meaning.search):
     return merge({
         "palavra": by_word.search(question, chunks, len(chunks)),
-        "significado": by_meaning.search(question, chunks, len(chunks)),
+        "significado": meaning(question, chunks, len(chunks)),
     }, top)
 
 
@@ -46,7 +47,11 @@ if __name__ == "__main__":
         test()
     elif sys.argv[1:2] == ["--compare"]:
         import evaluate
-        for name, find in (("PALAVRA", by_word.search), ("SIGNIFICADO", by_meaning.search), ("HÍBRIDA", search)):
+        finds = [("PALAVRA", by_word.search), ("SIGNIFICADO", by_meaning.search), ("HÍBRIDA", search)]
+        if "--mine" in sys.argv:
+            import store
+            finds.append(("HÍBRIDA COM BANCO", partial(search, meaning=store.search)))
+        for name, find in finds:
             print(f"=== {name}")
             evaluate.evaluate(find)
     elif len(sys.argv) < 2:

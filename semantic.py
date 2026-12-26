@@ -32,7 +32,7 @@ def search(question, chunks, top=3):
     """Devolve os pedaços mais parecidos: [(semelhança, pedaço, {})]."""
     if not chunks:
         return []
-    # shortcut: recalcula os vetores a cada execução; salvar em disco quando ficar lento
+    # shortcut: recalcula tudo a cada execução; para muitas notas, use o store.py
     vectors = embed(tuple(c["where"] + "\n" + c["text"] for c in chunks))
     similarity = vectors @ embed((question,))[0]  # cosseno: 1 = mesma direção, perto de 0 = sem relação
     return [(float(similarity[i]), chunks[i], {}) for i in np.argsort(-similarity)[:top]]
