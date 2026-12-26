@@ -1,0 +1,18 @@
+{
+ "mesmas palavras": [
+  ["o que é CORS?", ["controla quais sites podem chamar"]],
+  ["PostgreSQL ou MongoDB na Loja Verde?", ["PostgreSQL em vez de MongoDB"]],
+  ["o que é uma migration?", ["Arquivo versionado que altera"]],
+  ["que horas roda o backup diário?", ["backup diário às 3h"]],
+  ["em quantos minutos a bomba desliga?", ["desliga sozinha depois de 10 minutos"]],
+  ["para que serve um volume no Docker?", ["sobrevive quando o container é removido"]]
+ ],
+ "outras palavras": [
+  ["mensagens repetidas chegando para os compradores", ["recebiam o mesmo e-mail duas vezes"]],
+  ["o site estava lento para abrir", ["caiu de 4 segundos para 900 ms"]],
+  ["por que não aceitamos crédito e débito?", ["a taxa do cartão comeria a margem"]],
+  ["desperdício de água de madrugada", ["ficou ligada a noite inteira"]],
+  ["entrar na loja usando a conta do Google", ["sem login por rede social"]],
+  ["como deixar uma busca no banco mais rápida?", ["Estrutura que acelera consultas"]]
+ ]
+}

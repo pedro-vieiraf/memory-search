@@ -1,0 +1,47 @@
+# memory-search
+
+RAG pequeno sobre as minhas notas em Markdown (`~/Documents/diary` e `~/Documents/ai-studies`), feito para estudo com ajuda de IA.
+
+| Arquivo | Etapa |
+|---|---|
+| `chunk.py` | Divide as notas em pedaços, um por título |
+| `search.py` | Busca por palavra (BM25) |
+| `semantic.py` | Busca por significado (embeddings locais) |
+| `hybrid.py` | Junta as duas pela posição (RRF) |
+| `ask.py` | Responde com o Claude, usando só os pedaços achados |
+| `evaluate.py` | Mede a busca com perguntas de resposta conhecida |
+| `examples/` | Notas inventadas e as perguntas usadas na medição |
+
+## Instalar
+
+Requer Python 3.13 (o `fastembed` ainda não instala no 3.15) e, para o `ask.py`, o Claude Code.
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+O modelo de embeddings (cerca de 220 MB) é baixado no primeiro uso.
+
+## Usar
+
+```bash
+.venv/bin/python ask.py "sua pergunta"
+.venv/bin/python hybrid.py --compare   # compara as três buscas nas notas de exemplo
+```
+
+Para usar as suas notas, mude `FOLDERS` em `chunk.py`.
+
+A busca roda no PC. O `ask.py` envia os 5 pedaços achados à Anthropic.
+
+## Resultado
+
+Nas 12 perguntas de exemplo, quantas têm a resposta entre os 5 primeiros pedaços:
+
+| Busca | Mesmas palavras da nota | Outras palavras |
+|---|---|---|
+| Por palavra | 6 de 6 | 3 de 6 |
+| Por significado | 6 de 6 | 5 de 6 |
+| Híbrida | 6 de 6 | 5 de 6 |
+
+São poucas perguntas: mostram a tendência, não provam qual busca é melhor. Um erro conhecido é "desperdício de água de madrugada", que não acha a nota sobre a bomba ligada a noite inteira.
