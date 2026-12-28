@@ -11,9 +11,10 @@ from pathlib import Path
 import numpy as np
 from fastembed import TextEmbedding
 
-from chunk import load_chunks
+from chunk import load_chunks, split_to_fit
 
-MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # lê só os primeiros 128 tokens
+MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+LIMIT = 128  # tokens que o modelo lê; o resto do texto é ignorado, sem aviso
 
 
 @cache
@@ -28,13 +29,23 @@ def embed(texts):
     return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
+def pieces(chunk):
+    """Divide um pedaço em textos que o modelo lê inteiros. Todos levam o título, para não perder o assunto."""
+    title = chunk["where"][-200:] + "\n"  # um título enorme não deixaria espaço para o texto
+    # token_count para de contar em LIMIT, então "= LIMIT" pode ser um texto cortado
+    parts = split_to_fit(chunk["text"], lambda part: load_model().token_count(title + part) < LIMIT)
+    return [title + part for part in parts]
+
+
 def search(question, chunks, top=3):
-    """Devolve os pedaços mais parecidos: [(semelhança, pedaço, {})]."""
+    """Devolve os pedaços mais parecidos: [(semelhança, pedaço, {})]. Vale a melhor parte de cada pedaço."""
     if not chunks:
         return []
     # shortcut: recalcula tudo a cada execução; para muitas notas, use o store.py
-    vectors = embed(tuple(c["where"] + "\n" + c["text"] for c in chunks))
-    similarity = vectors @ embed((question,))[0]  # cosseno: 1 = mesma direção, perto de 0 = sem relação
+    owners, texts = zip(*((i, text) for i, c in enumerate(chunks) for text in pieces(c)))
+    parts = embed(texts) @ embed((question,))[0]  # cosseno: 1 = mesma direção, perto de 0 = sem relação
+    similarity = np.full(len(chunks), -1.0)
+    np.maximum.at(similarity, np.array(owners), parts)  # fica com a melhor parte de cada pedaço
     return [(float(similarity[i]), chunks[i], {}) for i in np.argsort(-similarity)[:top]]
 
 
@@ -42,6 +53,11 @@ def test():
     chunks = [{"where": "a", "text": "o cachorro late"}, {"where": "b", "text": "imposto de renda"}]
     assert search("um cão fazendo barulho", chunks)[0][1]["where"] == "a"
     assert search("x", []) == []
+    # o fim de um pedaço longo também é achado, e o pedaço volta inteiro
+    long = {"where": "c", "text": "o cachorro late no quintal\n" * 40 + "declarar o imposto de renda"}
+    assert len(pieces(long)) > 1 and all(load_model().token_count(p) < LIMIT for p in pieces(long))
+    score, found, _ = search("pagar tributos ao governo", [long])[0]
+    assert found == long and score > float(embed((long["text"],))[0] @ embed(("pagar tributos ao governo",))[0])
     print("ok")
 
 

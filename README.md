@@ -4,12 +4,12 @@ RAG pequeno sobre as minhas notas em Markdown (`~/Documents/diary` e `~/Document
 
 | Arquivo | Etapa |
 |---|---|
-| `chunk.py` | Divide as notas em pedaços, um por título |
+| `chunk.py` | Divide as notas em pedaços, um por título, e corta em partes os que não cabem no modelo |
 | `conversations.py` | Transforma os históricos do Claude Code em chunks e esconde senhas, tokens, e-mails, CPF e telefone |
 | `search.py` | Busca por palavra (BM25) |
 | `semantic.py` | Busca por significado (embeddings locais) |
 | `hybrid.py` | Junta as duas pela posição (RRF) |
-| `store.py` | Guarda os vetores no PostgreSQL com pgvector e calcula só o que mudou |
+| `store.py` | Guarda os vetores no PostgreSQL com pgvector, um por parte, e calcula só o que mudou |
 | `ask.py` | Responde com o Claude, usando só os pedaços achados |
 | `evaluate.py` | Mede a busca com perguntas de resposta conhecida |
 | `examples/` | Notas inventadas e as perguntas usadas na medição |
@@ -43,6 +43,8 @@ A busca roda no PC. O `ask.py` envia à Anthropic os 5 pedaços achados nas nota
 As conversas (`~/.claude/projects`) são buscadas à parte: juntas com as notas, elas são tantas que empurram o diário para baixo. O filtro de dados sensíveis só reconhece formatos conhecidos; uma senha solta no meio de uma frase passa.
 
 ## Resultado
+
+O modelo de embeddings lê só 128 tokens e ignora o resto sem avisar. Por isso, um pedaço longo vira várias partes, cada uma com o seu vetor. A busca usa a parte mais parecida, mas devolve o pedaço inteiro.
 
 Nas 12 perguntas de exemplo, quantas têm a resposta entre os 5 primeiros pedaços:
 

@@ -3,6 +3,7 @@
 Uso: python3 chunk.py          mostra os pedaços
      python3 chunk.py --test   roda o teste
 """
+import re
 import sys
 from pathlib import Path
 
@@ -41,6 +42,22 @@ def split_by_heading(text, source):
     return chunks
 
 
+def split_to_fit(text, fits):
+    """Corta o texto em partes em que fits(parte) é verdadeiro: entre linhas ou, se a linha for longa, entre palavras."""
+    if fits(text):
+        return [text]
+    parts, current = [], ""
+    for line in text.splitlines(keepends=True):
+        for unit in [line] if fits(line) else re.findall(r"\S+\s*", line):
+            if current.strip() and not fits(current + unit):
+                parts.append(current.strip())
+                current = ""
+            current += unit  # uma palavra que não cabe sozinha vira uma parte só dela
+    if current.strip():
+        parts.append(current.strip())
+    return parts
+
+
 def load_chunks(folders=FOLDERS):
     chunks = []
     for folder in folders:
@@ -58,6 +75,12 @@ def test():
         ("x.md > A > B > C", "dois"),
         ("x.md > A > D", "três"),
     ], got
+
+    def fits(part):
+        return len(part.split()) <= 3
+    assert split_to_fit("a b\nc", fits) == ["a b\nc"]  # já cabe: não mexe
+    assert split_to_fit("a b\nc d\ne", fits) == ["a b", "c d\ne"]  # corta entre linhas
+    assert split_to_fit("a\nb c d e f", fits) == ["a\nb c", "d e f"]  # linha longa: corta entre palavras
     print("ok")
 
 
