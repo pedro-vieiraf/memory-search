@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path.home() / ".claude" / "projects"
-SIZE = 500  # o modelo de embeddings só lê os primeiros 128 tokens
+SIZE = 500  # na medição, vários trechos curtos acharam mais do que poucos longos com o mesmo total de texto
 # avisos automáticos do Claude Code, que não são fala de ninguém
 AUTOMATIC = ("<task-notification", "<command-", "<local-command", "[Request interrupted", "Base directory for this skill")
 
